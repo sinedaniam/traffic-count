@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traffic Count Supervisor</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page sup">
+  <h1>Traffic Count Supervisor</h1>
+  <form id="login" class="row">
+    <label>Supervisor code <input id="code" type="password" autocomplete="off"></label>
+    <label>Day one <input id="d1" type="date" required></label>
+    <label>Day two <input id="d2" type="date"></label>
+    <button class="main">Load counts</button>
+  </form>
+  <p id="msg" class="note" role="status">Enter the supervisor code and the survey dates, then load the counts.</p>
+  <div class="row" id="tools" hidden>
+    <button id="xlsx" class="main">Download Excel</button>
+    <label>Add a phone's backup file <input id="file" type="file" accept=".json"></label>
+  </div>
+  <div id="live" class="panel" hidden><h2>Stations today</h2><div class="scroll"><table id="now"></table></div></div>
+  <div id="detail" class="stack"></div>
+</div>
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script src="supervisor.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#13201d">
+<title>Traffic Count</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form id="start" class="page" hidden autocomplete="off">
+  <h1>Start counting</h1>
+  <p id="practice" class="note" hidden>Practice mode. Counts stay on this phone and are not sent.</p>
+  <label>Your name <input id="name" required maxlength="60"></label>
+  <label>Station <select id="station" required></select></label>
+  <fieldset class="dirs"><legend>Which way are the vehicles going?</legend>
+    <label class="A"><input type="radio" name="dir" value="A" required> <span id="dA"></span></label>
+    <label class="B"><input type="radio" name="dir" value="B"> <span id="dB"></span></label>
+  </fieldset>
+  <label>What are you counting? <select id="duty"></select></label>
+  <label id="pinbox">Survey code from your supervisor <input id="pin" inputmode="numeric" maxlength="12"></label>
+  <p id="starterr" class="bad" role="alert" hidden></p>
+  <button class="main">Start</button>
+  <button type="button" id="backup0" class="plain">Save a backup of this phone's counts</button>
+  <p id="left" class="note"></p>
+</form>
+
+<main id="count" hidden>
+  <header><div><div id="where"></div><div id="dirname"></div></div><div id="now"></div></header>
+  <div id="status" role="status"></div>
+  <div id="grid"></div>
+  <footer>
+    <button id="undo" disabled>Undo</button>
+    <button id="pause">Pause</button>
+    <button id="menu">Menu</button>
+  </footer>
+</main>
+
+<dialog id="dlg"><div class="stack">
+  <h2 id="dlgtitle"></h2>
+  <div class="scroll"><table id="table"></table></div>
+  <div id="endask" class="stack" hidden><p>Finish this shift? Counting stops on this phone.</p><button id="endyes" class="main">Yes, finish shift</button></div>
+  <button id="end" class="plain">Finish shift</button>
+  <button id="backup" class="plain">Save a backup file</button>
+  <button id="close" class="main">Back to counting</button>
+</div></dialog>
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script src="count.js"></script>
+</body>
+</html>
