@@ -14,14 +14,17 @@
   <h1>Start counting</h1>
   <p id="practice" class="note" hidden>Practice mode. Counts stay on this phone and are not sent.</p>
   <label>Your name <input id="name" required maxlength="60"></label>
+  <label id="pinbox">Survey code from your supervisor <input id="pin" inputmode="numeric" maxlength="12"></label>
+  <p id="nolist" class="bad" role="alert" hidden></p>
+  <label>Project <select id="project" required></select></label>
+  <p id="when" class="note" hidden></p>
   <label>Station <select id="station" required></select></label>
   <fieldset class="dirs"><legend>Which way are the vehicles going?</legend>
     <label class="A"><input type="radio" name="dir" value="A" required> <span id="dA"></span></label>
     <label class="B"><input type="radio" name="dir" value="B"> <span id="dB"></span></label>
   </fieldset>
   <label>What are you counting? <select id="duty"></select></label>
-  <label id="pinbox">Survey code from your supervisor <input id="pin" inputmode="numeric" maxlength="12"></label>
-  <p id="starterr" class="bad" role="alert" hidden></p>
+  <p id="loadmsg" class="note" hidden></p>
   <button class="main">Start</button>
   <button type="button" id="backup0" class="plain">Save a backup of this phone's counts</button>
   <p id="left" class="note"></p>

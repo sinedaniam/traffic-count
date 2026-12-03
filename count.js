@@ -25,10 +25,10 @@
 
   let device = mem.get('device');
   if (!device) { device = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random()).slice(0, 18); mem.set('device', device); }
-  let stations = mem.get('stations') || self.TC_STATIONS;
-  let shift = mem.get('shift'), bins = {}, undo = [], lock = null, storeFailed = false, skew = 0, lastSent = 0, netMsg = '';
-  (await all('bins')).forEach(b => { bins[b.key] = b; });
   const live = !!self.TC_API;
+  let projects = (live ? mem.get('projects') : self.TC_PRACTICE) || [];
+  let shift = mem.get('shift'), bins = {}, undo = [], lock = null, storeFailed = false, skew = 0, lastSent = 0, netMsg = '', loadMsg = '';
+  (await all('bins')).forEach(b => { bins[b.key] = b; });
 
   // ---- sending
   const pending = () => Object.values(bins).filter(b => b.sent < b.rev);
@@ -59,9 +59,17 @@
     busy = false; paint();
     if (!netMsg && pending().length) sync();
   }
-  async function loadStations() {
+  // The project list comes from the Google Sheet and is kept on the phone for days without network.
+  async function loadProjects() {
     if (!live) return;
-    try { const j = await api({ action: 'config', pin: mem.get('pin') || '' }); if (j.stations.length) { stations = j.stations; mem.set('stations', stations); if (!shift) fillStart(); } } catch {}
+    const pin = ($('pin').value || mem.get('pin') || '').trim();
+    if (!pin) { loadMsg = 'Enter the survey code to see the projects.'; return fillStart(); }
+    try {
+      const j = await api({ action: 'config', pin });
+      if (!Array.isArray(j.projects)) throw Object.assign(new Error('the Google Sheet script needs updating'), { refused: true });
+      projects = j.projects; mem.set('projects', projects); mem.set('pin', pin); loadMsg = '';
+    } catch (e) { loadMsg = e.refused ? 'Could not load projects: ' + e.message : projects.length ? '' : 'No network. Connect once to load the projects.'; }
+    if (!shift) fillStart();
   }
 
   // ---- counting
@@ -125,8 +133,13 @@
     });
   }
   function hit(b) { b.classList.add('hit'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('hit'), 110); }
-  const station = code => stations.find(s => s.code === code) || { code, name: code, dirA: 'A', dirB: 'B' };
-  const mine = date => Object.values(bins).filter(b => b.station === shift.station && b.dir === shift.dir && b.date === date);
+  const project = code => projects.find(p => p.code === code);
+  // Shifts started before projects existed have no project; their station codes are unique anyway.
+  const station = (code, pc) => {
+    const list = pc && project(pc) ? project(pc).stations : projects.flatMap(p => p.stations);
+    return list.find(s => s.code === code) || { code, name: code, dirA: 'Direction A', dirB: 'Direction B' };
+  };
+  const mine = date => Object.values(bins).filter(b => (b.project || '') === (shift.project || '') && b.station === shift.station && b.dir === shift.dir && b.date === date);
 
   function paint() {
     if (!shift) { const n = pending().length; $('left').textContent = live && n ? n + ' quarter-hours are still waiting to be sent. Keep the app open with data on.' : ''; return; }
@@ -151,19 +164,33 @@
     s.textContent = m; s.className = k;
   }
 
+  const fmt = d => d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
   function fillStart() {
-    const keep = $('station').value || (mem.get('last') || {}).station;
+    const last = mem.get('last') || {}, keepP = $('project').value || last.project;
+    $('project').textContent = '';
+    projects.forEach(p => $('project').add(new Option(p.name + (p.start ? ' (' + fmt(p.start) + ' to ' + fmt(p.end) + ')' : ''), p.code)));
+    if (projects.some(p => p.code === keepP)) $('project').value = keepP;
+    $('nolist').hidden = !!projects.length; $('nolist').textContent = loadMsg || 'No projects yet. Ask your supervisor to add one.';
+    $('loadmsg').hidden = !loadMsg || !projects.length; $('loadmsg').textContent = loadMsg;
+    fillStations(last.station);
+  }
+  function fillStations(keep) {
+    const p = project($('project').value), list = p ? p.stations : [];
+    keep = keep || $('station').value;
     $('station').textContent = '';
-    stations.forEach(s => $('station').add(new Option(s.name, s.code)));
-    if (stations.some(s => s.code === keep)) $('station').value = keep;
+    list.forEach(s => $('station').add(new Option(s.name, s.code)));
+    if (list.some(s => s.code === keep)) $('station').value = keep;
+    const today = TC.dateOf(Date.now());
+    $('when').hidden = !p || !p.start || (today >= p.start && today <= p.end);
+    $('when').textContent = p && p.start ? 'Check with your supervisor: this project runs ' + fmt(p.start) + ' to ' + fmt(p.end) + '.' : '';
     names();
   }
-  function names() { const s = station($('station').value); $('dA').textContent = s.dirA; $('dB').textContent = s.dirB; }
+  function names() { const s = station($('station').value, $('project').value); $('dA').textContent = s.dirA; $('dB').textContent = s.dirB; }
   function show() {
     $('start').hidden = !!shift; $('count').hidden = !shift;
     if (shift) {
-      const s = station(shift.station);
-      $('where').textContent = s.name; $('dirname').textContent = s['dir' + shift.dir];
+      const s = station(shift.station, shift.project), p = project(shift.project);
+      $('where').textContent = (p ? p.name + ', ' : '') + s.name; $('dirname').textContent = s['dir' + shift.dir];
       buildGrid(); wake(); tick();
     } else { fillStart(); paint(); }
   }
@@ -172,11 +199,15 @@
   const last = mem.get('last') || {};
   $('name').value = last.enumerator || ''; $('pin').value = mem.get('pin') || ''; if (last.duty) $('duty').value = last.duty;
   $('practice').hidden = live; $('pinbox').hidden = !live; $('pin').required = live;
-  $('station').onchange = () => { names(); document.querySelectorAll('[name=dir]').forEach(r => { r.checked = false; }); };
+  const clearDir = () => document.querySelectorAll('[name=dir]').forEach(r => { r.checked = false; });
+  $('station').onchange = () => { names(); clearDir(); };
+  $('project').onchange = () => { fillStations(); clearDir(); };
+  $('pin').onchange = loadProjects;
   $('start').onsubmit = e => {
     e.preventDefault();
+    if (!$('project').value || !$('station').value) { loadProjects(); return; }
     mem.set('pin', $('pin').value.trim());
-    shift = { device, enumerator: $('name').value.trim(), station: $('station').value, dir: document.querySelector('[name=dir]:checked').value, duty: $('duty').value, paused: false };
+    shift = { device, enumerator: $('name').value.trim(), project: $('project').value, station: $('station').value, dir: document.querySelector('[name=dir]:checked').value, duty: $('duty').value, paused: false };
     mem.set('shift', shift); mem.set('last', shift); undo = []; show(); sync();
   };
   $('undo').onclick = () => {
@@ -210,6 +241,6 @@
   setInterval(tick, 5000); setInterval(sync, 45000);
   addEventListener('online', sync);
   document.addEventListener('visibilitychange', () => { wake(); tick(); if (document.visibilityState === 'hidden') sync(); });
-  loadStations(); sync();
+  loadProjects(); sync();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

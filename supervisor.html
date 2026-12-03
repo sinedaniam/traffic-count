@@ -12,11 +12,33 @@
   <h1>Traffic Count Supervisor</h1>
   <form id="login" class="row">
     <label>Supervisor code <input id="code" type="password" autocomplete="off"></label>
-    <label>Day one <input id="d1" type="date" required></label>
-    <label>Day two <input id="d2" type="date"></label>
-    <button class="main">Load counts</button>
+    <button class="main">Open</button>
   </form>
-  <p id="msg" class="note" role="status">Enter the supervisor code and the survey dates, then load the counts.</p>
+  <p id="msg" class="note" role="status">Enter the supervisor code.</p>
+
+  <div id="pick" class="row" hidden>
+    <label>Project <select id="project"></select></label>
+    <button id="edit" type="button" class="plain">Edit project</button>
+    <button id="add" type="button" class="plain">New project</button>
+  </div>
+
+  <form id="editor" class="panel" hidden autocomplete="off">
+    <h2 id="edtitle">New project</h2>
+    <div class="row">
+      <label>Project name <input id="pname" required maxlength="80" placeholder="e.g. Ahero-Kisii-Isebania traffic count"></label>
+      <label>First day <input id="pstart" type="date" required></label>
+      <label>Last day <input id="pend" type="date" required></label>
+      <label>Status <select id="pstatus"><option value="open">Open, enumerators can pick it</option><option value="closed">Closed, hidden from enumerators</option></select></label>
+    </div>
+    <p id="pdays" class="note"></p>
+    <h2>Stations</h2>
+    <p class="note">Write the two directions the way enumerators will recognise them, for example "TO KISII".</p>
+    <div class="scroll"><table id="stab"></table></div>
+    <div class="row"><button id="addst" type="button" class="plain">Add station</button></div>
+    <p id="ederr" class="bad" role="alert" hidden></p>
+    <div class="row"><button class="main">Save project</button><button id="cancel" type="button" class="plain">Cancel</button></div>
+  </form>
+
   <div class="row" id="tools" hidden>
     <button id="xlsx" class="main">Download Excel</button>
     <label>Add a phone's backup file <input id="file" type="file" accept=".json"></label>

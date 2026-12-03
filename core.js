@@ -38,8 +38,8 @@
   const bits = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
 
   const newBin = (shift, ms) => ({
-    key: [shift.device, shift.station, shift.dir, shift.duty, dateOf(ms), binOf(ms)].join('|'),
-    device: shift.device, station: shift.station, dir: shift.dir, duty: shift.duty, enumerator: shift.enumerator,
+    key: [shift.device].concat(shift.project ? [shift.project] : [], [shift.station, shift.dir, shift.duty, dateOf(ms), binOf(ms)]).join('|'),
+    project: shift.project, device: shift.device, station: shift.station, dir: shift.dir, duty: shift.duty, enumerator: shift.enumerator,
     date: dateOf(ms), bin: binOf(ms), mask: 0, counts: CLASSES.map(() => 0), rev: 0, sent: 0
   });
 
@@ -137,15 +137,23 @@
     return zip(files);
   }
 
-  // One sheet per station, in the same cells as the KeNHA station sheet: Day 1 in rows 10-21, Day 2 in
-  // rows 29-40, direction A in B:M, direction B in O:Z. The block B10:Z21 can be pasted straight across.
-  function stationSheet(rows, st, dates) {
-    const cells = { A5: { v: st.name, s: 3 } }, merges = [];
+  // Every date from start to end, both included.
+  function days(start, end) {
+    const out = [];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return out;
+    for (let t = Date.parse(start + 'T00:00:00Z'); t <= Date.parse(end + 'T00:00:00Z') && out.length < 62; t += 864e5) out.push(new Date(t).toISOString().slice(0, 10));
+    return out;
+  }
+  const WORDS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN'];
+  // One sheet per station, in the same cells as the KeNHA station sheet: a block of 19 rows per day, so
+  // day 1 is rows 10-21, day 2 rows 29-40, day 3 rows 48-59 and so on. Direction A is B:M, direction B is O:Z.
+  function stationSheet(rows, st, dates, title) {
+    const cells = { A1: { v: title || '', s: 3 }, A2: { v: st.name, s: 3 } }, merges = [];
     const put = (c, r, v) => { if (v !== null) cells[colName(c) + r] = v; };
-    [[5, 10], [24, 29]].forEach(([top, first], k) => {
-      const date = dates[k]; if (!date) return;
+    dates.map((d, k) => [5 + 19 * k, 10 + 19 * k]).forEach(([top, first], k) => {
+      const date = dates[k];
       const dn = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][new Date(date + 'T00:00:00Z').getUTCDay()];
-      cells['A' + top] = { v: st.name + ' - DAY ' + (k ? 'TWO' : 'ONE') + ': ' + dn + ' (12HR)', s: 3 };
+      cells['A' + top] = { v: 'DAY ' + (WORDS[k] || k + 1) + ': ' + dn + ' (12HR)', s: 3 };
       cells['J' + top] = 'DATE'; cells['M' + top] = date;
       cells['A' + (top + 1)] = 'COUNTY'; cells['E' + (top + 1)] = st.county || ''; cells['M' + (top + 1)] = 'REGION'; cells['T' + (top + 1)] = st.region || '';
       const h = first - 1;
@@ -183,7 +191,7 @@
     });
     return { name: '15-minute data', cells, widths: [14, 10, 12, 12, 22, 30, 14].concat(Array(13).fill(11)) };
   }
-  const workbook = (rows, stations, dates) => xlsx(stations.map(s => stationSheet(rows, s, dates)).concat([rawSheet(rows)]));
+  const workbook = (rows, stations, dates, title) => xlsx(stations.map(s => stationSheet(rows, s, dates, title)).concat([rawSheet(rows)]));
 
-  return { CLASSES, COLS, DUTIES, BIN, dateOf, clock, binOf, minuteBit, bits, newBin, hourly, toColumns, watchedMinutes, xlsx, workbook };
+  return { CLASSES, COLS, DUTIES, BIN, dateOf, clock, binOf, minuteBit, bits, newBin, hourly, toColumns, watchedMinutes, xlsx, workbook, days };
 });
